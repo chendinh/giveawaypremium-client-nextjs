@@ -56,9 +56,12 @@ const CHANNEL_ROWS: ChannelRow[] = [
     label: 'Doanh thu (tiền hàng đã bán thực tế)',
     value: t => formatVnd(t.revenueVnd),
   },
-  { label: 'Trả khách ký gửi', value: t => formatVnd(t.consignerShareVnd) },
   {
-    label: 'Lợi nhuận (phí ký gửi)',
+    label: 'Phải trả khách ký gửi',
+    value: t => formatVnd(t.consignerShareVnd),
+  },
+  {
+    label: 'Lợi nhuận gộp (phí ký gửi)',
     value: t => formatVnd(t.feeVnd),
     strong: true,
   },
@@ -81,7 +84,7 @@ const SummarySection: React.FC<Props> = ({ report }) => {
     <ReportSection
       id="tong-quan"
       title="1. Tổng quan doanh thu"
-      description="Doanh thu tính theo ngày tạo đơn. Phần trả khách ký gửi là số phải trả theo doanh số của tháng này."
+      description="Doanh thu tính theo ngày tạo đơn. “Phải trả khách ký gửi” là số phải trả theo hàng bán tháng này, chưa phải tiền đã chuyển."
     >
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <HeroCard
@@ -91,15 +94,15 @@ const SummarySection: React.FC<Props> = ({ report }) => {
           className="border-blue-200 bg-blue-50 text-blue-900"
         />
         <HeroCard
-          title="Trả khách ký gửi"
+          title="Phải trả khách ký gửi"
           value={formatVnd(all.consignerShareVnd)}
-          hint="Phải trả theo doanh số tháng này"
+          hint="Theo hàng bán tháng này, chưa phải tiền đã chuyển"
           className="border-amber-200 bg-amber-50 text-amber-900"
         />
         <HeroCard
-          title="Lợi nhuận (phí ký gửi)"
+          title="Lợi nhuận gộp (phí ký gửi)"
           value={formatVnd(all.feeVnd)}
-          hint={`Doanh thu − trả khách · chiếm ${percent(all.feeVnd, all.revenueVnd)} doanh thu`}
+          hint={`Doanh thu − phải trả khách · chiếm ${percent(all.feeVnd, all.revenueVnd)} doanh thu`}
           className="border-green-200 bg-green-50 text-green-900"
         />
       </div>

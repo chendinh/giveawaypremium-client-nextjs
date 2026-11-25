@@ -133,7 +133,7 @@ const EvidenceSection: React.FC<Props> = ({
     <ReportSection
       id="chung-tu"
       title="5. Chứng từ đính kèm"
-      description="Bill chuyển tiền trả khách, sao kê ngân hàng, biên nhận trả tiền mặt. Ảnh chỉ là chứng từ bổ sung; số liệu đối chiếu chính lấy từ SePay."
+      description="Bill chuyển tiền trả khách, sao kê ngân hàng, biên nhận trả tiền mặt. Ảnh chỉ là chứng từ bổ sung; số liệu đối chiếu chính lấy từ sao kê ngân hàng (SePay)."
     >
       {canEdit && (
         <div className="mb-4 flex flex-wrap items-end gap-2 rounded-lg border bg-gray-50 p-3 print:hidden">

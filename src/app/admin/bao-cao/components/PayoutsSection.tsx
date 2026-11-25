@@ -38,7 +38,7 @@ const PayoutsSection: React.FC<Props> = ({ rows, summary, bank }) => {
   return (
     <ReportSection
       id="tra-khach"
-      title="3. Chi tiết trả tiền khách ký gửi"
+      title="4. Chi tiết trả tiền khách ký gửi"
       description={`${numberWithCommas(rows.length)} ký gửi được nhân viên xác nhận “đã trả tiền” trong tháng. Số tiền là số phải trả của ký gửi tại thời điểm xem báo cáo.`}
     >
       <div className="max-h-[480px] overflow-y-auto rounded-lg border print:max-h-none print:overflow-visible">

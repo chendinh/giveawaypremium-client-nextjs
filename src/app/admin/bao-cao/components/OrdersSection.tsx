@@ -83,7 +83,7 @@ const OrdersSection: React.FC<Props> = ({ orders, bank }) => {
   return (
     <ReportSection
       id="chi-tiet-don"
-      title="2. Chi tiết đơn hàng"
+      title="3. Chi tiết đơn hàng"
       description={`${numberWithCommas(orders.length)} đơn trong tháng, sắp theo thời gian tạo đơn.`}
       actions={
         <>
@@ -120,8 +120,8 @@ const OrdersSection: React.FC<Props> = ({ orders, bank }) => {
               <TableHead>Nhân viên</TableHead>
               <TableHead className="text-right">SP</TableHead>
               <TableHead className="text-right">Doanh thu</TableHead>
-              <TableHead className="text-right">Trả khách</TableHead>
-              <TableHead className="text-right">Lợi nhuận (phí)</TableHead>
+              <TableHead className="text-right">Phải trả khách</TableHead>
+              <TableHead className="text-right">Lợi nhuận gộp</TableHead>
               <TableHead className="text-right">Chuyển khoản</TableHead>
               <TableHead className="text-right">Tiền mặt</TableHead>
               <TableHead>Đối chiếu sao kê</TableHead>

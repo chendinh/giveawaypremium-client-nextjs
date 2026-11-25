@@ -3,12 +3,7 @@
 import React from 'react';
 
 import { formatDateTime, formatSignedVnd, formatVnd } from '../format';
-import {
-  ReconOrderItem,
-  ReconPayoutItem,
-  ReconSide,
-  ReconTx,
-} from '../types';
+import { ReconOrderItem, ReconPayoutItem, ReconSide, ReconTx } from '../types';
 import { StatusBadge } from './ReportSection';
 
 type ReconItem = ReconOrderItem | ReconPayoutItem;
@@ -80,7 +75,9 @@ const BankCheckCell: React.FC<Props> = ({
       <div className="flex flex-wrap items-center gap-1">
         <StatusBadge status={item.status} />
         {item.source === 'manual' && (
-          <span className="text-[10px] text-muted-foreground">(ghép tay)</span>
+          <span className="text-[10px] text-muted-foreground">
+            (ghép thủ công)
+          </span>
         )}
       </div>
       {item.status !== 'matched' && item.diffVnd !== 0 && (

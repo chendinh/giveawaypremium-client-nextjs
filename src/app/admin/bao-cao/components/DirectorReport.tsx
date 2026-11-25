@@ -25,6 +25,7 @@ import {
   ConsignerShareBreakdown,
   MonthlyReport,
   PayoutOriginBreakdown,
+  Reconciliation,
   ReconSideSummary,
 } from '../types';
 
@@ -84,7 +85,8 @@ interface KpiCardProps {
   title: string;
   caption: string;
   value: number;
-  check: RowCheck;
+  /** Không truyền = chỉ số không đối chiếu được với ngân hàng (quản lý tự nhập) */
+  check?: RowCheck;
   /** Khoản bị trừ — hiện dấu "−" trước số tiền */
   isDeduction?: boolean;
   /** Màu số tiền; mặc định theo dấu (âm = đỏ) */
@@ -126,7 +128,13 @@ const KpiCard: React.FC<KpiCardProps> = ({
         {caption}
       </Text>
       <div className="flex flex-wrap items-center gap-2">
-        <CheckTag check={check} />
+        {check ? (
+          <CheckTag check={check} />
+        ) : (
+          <Text type="secondary" className="!text-xs italic">
+            Không đối chiếu ngân hàng
+          </Text>
+        )}
         {extra}
       </div>
     </div>
@@ -198,9 +206,9 @@ const ConsignerSection: React.FC<ConsignerSectionProps> = ({
     <Card
       title={
         <span>
-          Tiền trả khách ký gửi{' '}
+          Tiền khách ký gửi{' '}
           <Text type="secondary" className="!text-sm !font-normal">
-            · chi tiết đã trả / chưa trả
+            · phải trả, đã chuyển, còn nợ
           </Text>
         </span>
       }
@@ -222,7 +230,7 @@ const ConsignerSection: React.FC<ConsignerSectionProps> = ({
           />
           <div className="mt-2 grid gap-3 sm:grid-cols-2">
             <MiniStat
-              title="Đã trả cho khách"
+              title="Đã chuyển cho khách"
               hint="Phần ký gửi của hàng bán tháng này đã được đánh dấu trả tiền, kể cả trả muộn ở tháng sau."
               value={breakdown.paidVnd}
               color="#15803d"
@@ -270,7 +278,7 @@ const ConsignerSection: React.FC<ConsignerSectionProps> = ({
               }
             />
             <MiniStat
-              title="Tổng đã trả khách trong tháng"
+              title="Tổng đã chuyển cho khách trong tháng"
               hint="Bằng tổng hai ô bên cạnh."
               value={payoutOrigin.totalVnd}
               color="#6d28d9"
@@ -354,17 +362,121 @@ const ExpenseSection: React.FC<ExpenseSectionProps> = ({
   </Card>
 );
 
+/**
+ * Tóm tắt đối chiếu sao kê ngân hàng ngay đầu báo cáo giám đốc — để người xem
+ * thấy ngay số liệu đã được kiểm chứng tới đâu mà không phải mở tab chi tiết.
+ */
+const BankCheckBanner: React.FC<{
+  reconciliation: Reconciliation;
+  onView: () => void;
+}> = ({ reconciliation, onView }) => {
+  const { hasData, error, inbound, outbound } = reconciliation;
+
+  if (error || !hasData || !inbound || !outbound) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed bg-white p-4">
+        <div className="flex items-start gap-2 text-sm">
+          <Info className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
+          <div>
+            <p className="font-semibold">
+              {error
+                ? 'Không đối chiếu được với sao kê ngân hàng tháng này'
+                : 'Chưa có sao kê ngân hàng cho tháng này'}
+            </p>
+            <p className="text-muted-foreground">
+              Các số bên dưới là số liệu hệ thống, chưa được kiểm chứng với tài
+              khoản ngân hàng.
+            </p>
+          </div>
+        </div>
+        <Button onClick={onView} className="print:!hidden">
+          Xem đối chiếu
+        </Button>
+      </div>
+    );
+  }
+
+  const issueCount = [inbound.summary, outbound.summary].reduce(
+    (sum, s) => sum + s.missingCount + s.mismatchCount + s.unmatchedTxCount,
+    0
+  );
+  const inMatched = inbound.items.filter(i => i.status === 'matched').length;
+  const outMatched = outbound.items.filter(i => i.status === 'matched').length;
+  const clean = issueCount === 0;
+
+  return (
+    <div
+      className={cn(
+        'rounded-lg border p-4',
+        clean ? 'border-green-300 bg-green-50' : 'border-amber-300 bg-amber-50'
+      )}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex items-start gap-2">
+          {clean ? (
+            <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-green-700" />
+          ) : (
+            <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
+          )}
+          <div>
+            <p className="font-semibold">
+              Đối chiếu với sao kê ngân hàng:{' '}
+              {clean
+                ? 'khớp hoàn toàn'
+                : `${numberWithCommas(issueCount)} mục cần giải trình`}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Dữ liệu ngân hàng do SePay lấy trực tiếp từ ngân hàng, nhân viên
+              không sửa được.
+            </p>
+          </div>
+        </div>
+        <Button
+          onClick={onView}
+          className="print:!hidden"
+          icon={<ArrowRight className="h-4 w-4" />}
+          iconPlacement="end"
+        >
+          Xem đối chiếu
+        </Button>
+      </div>
+      <div className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
+        <div className="rounded-md bg-white/70 px-3 py-2">
+          <span className="text-muted-foreground">Tiền khách chuyển vào: </span>
+          <strong className="tabular-nums">
+            {numberWithCommas(inMatched)}/
+            {numberWithCommas(inbound.items.length)}
+          </strong>{' '}
+          đơn chuyển khoản đã thấy tiền về
+        </div>
+        <div className="rounded-md bg-white/70 px-3 py-2">
+          <span className="text-muted-foreground">Tiền chuyển cho khách: </span>
+          <strong className="tabular-nums">
+            {numberWithCommas(outMatched)}/
+            {numberWithCommas(outbound.items.length)}
+          </strong>{' '}
+          lần trả bằng chuyển khoản đã thấy trên sao kê
+        </div>
+      </div>
+    </div>
+  );
+};
+
 interface Props {
   report: MonthlyReport;
   /** Không truyền = chỉ xem (ẩn nút Sửa chi phí) */
   onEditExpenses?: () => void;
-  onViewDetail: () => void;
+  /** Mở tab chi tiết; truyền id mục để cuộn tới (vd 'doi-chieu') */
+  onViewDetail: (sectionId?: string) => void;
+  /** Phần hiện thêm cuối báo cáo (biểu đồ dòng tiền) */
+  footer?: React.ReactNode;
 }
 
 const DirectorReport: React.FC<Props> = ({
   report,
   onEditExpenses,
   onViewDetail,
+  footer,
 }) => {
   const { all } = report.totals;
   const {
@@ -412,7 +524,12 @@ const DirectorReport: React.FC<Props> = ({
         Báo cáo {monthLabel(report.month).toLowerCase()}
       </Title>
 
-      {/* Công thức đọc từ trái sang phải: bán − trả khách = gộp − chi phí = ròng */}
+      <BankCheckBanner
+        reconciliation={reconciliation}
+        onView={() => onViewDetail('doi-chieu')}
+      />
+
+      {/* Công thức đọc từ trái sang phải: bán − phải trả khách = gộp − chi phí = ròng */}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
         <KpiCard
           title="Tiền shop bán hàng"
@@ -421,31 +538,29 @@ const DirectorReport: React.FC<Props> = ({
           check={inboundCheck}
         />
         <KpiCard
-          title="Trả khách ký gửi"
-          caption="Tạm tính theo doanh số bán tháng này, chưa phải tiền đã trả"
+          title="Phải trả khách ký gửi"
+          caption="Theo hàng bán tháng này, chưa phải tiền đã chuyển"
           value={all.consignerShareVnd}
           check={outboundCheck}
           isDeduction
         />
         <KpiCard
-          title="Lợi nhuận gộp"
-          caption="Bán hàng − trả khách"
+          title="Lợi nhuận gộp (phí ký gửi)"
+          caption="Bán hàng − phải trả khách"
           value={profit.feeVnd}
           check={profitCheck}
           accent="#1d4ed8"
         />
         <KpiCard
           title="Chi phí vận hành"
-          caption="Quản lý tự nhập"
+          caption="Lương, điện nước… quản lý tự nhập"
           value={profit.expensesVnd}
-          check="unavailable"
           isDeduction
         />
         <KpiCard
           title="Lợi nhuận sau chi phí"
           caption="Gộp − chi phí vận hành"
           value={profit.netVnd}
-          check="unavailable"
           accent="#15803d"
           emphasis
         />
@@ -468,13 +583,15 @@ const DirectorReport: React.FC<Props> = ({
       </div>
 
       <Button
-        onClick={onViewDetail}
+        onClick={() => onViewDetail()}
         className="print:!hidden"
         icon={<ArrowRight className="h-4 w-4" />}
         iconPlacement="end"
       >
         Xem chi tiết & đối chiếu
       </Button>
+
+      {footer && <div className="pt-4">{footer}</div>}
     </div>
   );
 };

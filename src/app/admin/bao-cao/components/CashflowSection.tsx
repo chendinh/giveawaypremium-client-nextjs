@@ -414,8 +414,8 @@ const ForecastBlock: React.FC<{ cashVnd: number }> = ({ cashVnd }) => {
           )}
 
           <p className="text-sm text-muted-foreground">
-            Chỉ gồm ký gửi đã đánh dấu chưa trả. Nếu có ký gửi cũ thực tế đã
-            trả nhưng chưa bấm xác nhận thì số này sẽ cao hơn thực tế.
+            Chỉ gồm ký gửi đã đánh dấu chưa trả. Nếu có ký gửi cũ thực tế đã trả
+            nhưng chưa bấm xác nhận thì số này sẽ cao hơn thực tế.
           </p>
         </DialogContent>
       </Dialog>
@@ -489,7 +489,7 @@ const CashflowSection: React.FC = () => {
         backgroundColor: '#16a34a',
       },
       {
-        label: 'Đã trả khách ký gửi (thực tế)',
+        label: 'Đã chuyển cho khách ký gửi',
         data: rows.map(r => r.payoutVnd),
         backgroundColor: '#f59e0b',
       },
@@ -543,8 +543,8 @@ const CashflowSection: React.FC = () => {
   return (
     <ReportSection
       id="dong-tien"
-      title="Dòng tiền"
-      description={`Từ ${monthLabel(CASHFLOW_START_MONTH).toLowerCase()} đến nay. Lấy tiền bán được, trừ tiền đã trả khách ký gửi thực tế trong tháng và chi phí vận hành, ra tiền shop thực nắm.`}
+      title={`Dòng tiền từ ${monthLabel(CASHFLOW_START_MONTH).toLowerCase()} đến nay`}
+      description={`Cộng dồn nhiều tháng, không thay đổi theo tháng đang chọn ở trên. Lấy tiền bán được, trừ tiền đã trả khách ký gửi thực tế trong tháng và chi phí vận hành, ra tiền shop thực nắm.`}
       actions={
         <Button
           variant="outline"
@@ -580,7 +580,7 @@ const CashflowSection: React.FC = () => {
         <div className="space-y-6">
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Stat label="Tiền bán được" value={totals.revenueVnd} />
-            <Stat label="Đã trả khách (thực tế)" value={totals.payoutVnd} />
+            <Stat label="Đã chuyển cho khách" value={totals.payoutVnd} />
             <Stat
               label="Chi phí vận hành"
               value={totals.expensesVnd}
@@ -589,7 +589,7 @@ const CashflowSection: React.FC = () => {
             <Stat
               label="Tiền shop đang nắm"
               value={totals.cashVnd}
-              hint="Bán được − trả khách − chi phí, cộng dồn"
+              hint="Bán được − đã chuyển cho khách − chi phí, cộng dồn"
               tone={totals.cashVnd >= 0 ? 'good' : 'bad'}
             />
           </div>
@@ -598,7 +598,7 @@ const CashflowSection: React.FC = () => {
             <Card>
               <CardContent className="p-4">
                 <p className="mb-2 text-sm font-medium">
-                  Tiền bán được và tiền đã trả khách thực tế
+                  Tiền bán được và tiền đã chuyển cho khách
                 </p>
                 <div className="h-72">
                   <Chart type="bar" data={splitData} options={options} />
@@ -623,7 +623,7 @@ const CashflowSection: React.FC = () => {
                 <tr>
                   <th className="p-2">Tháng</th>
                   <th className="p-2 text-right">Tiền bán được</th>
-                  <th className="p-2 text-right">Đã trả khách</th>
+                  <th className="p-2 text-right">Đã chuyển cho khách</th>
                   <th className="p-2 text-right">Chi phí</th>
                   <th className="p-2 text-right">Còn lại</th>
                   <th className="p-2 text-right">Shop đang nắm</th>

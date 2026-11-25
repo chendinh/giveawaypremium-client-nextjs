@@ -53,7 +53,7 @@ const ManualBadge: React.FC = () => (
     variant="outline"
     className="ml-1 border-purple-200 font-normal text-purple-700"
   >
-    gán tay
+    ghép thủ công
   </Badge>
 );
 
@@ -75,11 +75,13 @@ const SidePanel: React.FC<{
   const metrics: Metric[] = [
     {
       label:
-        direction === 'in' ? 'Cần có (đơn thu CK)' : 'Cần chi (ký gửi trả CK)',
+        direction === 'in'
+          ? 'Tiền khách cần chuyển vào'
+          : 'Tiền cần chuyển cho khách ký gửi',
       value: formatVnd(summary.expectedVnd),
     },
     {
-      label: 'Ngân hàng đã khớp',
+      label: 'Đã thấy trên sao kê',
       value: formatVnd(summary.allocatedVnd),
     },
     {
@@ -228,7 +230,7 @@ const TxTable: React.FC<{
                     className="h-7 text-xs"
                     onClick={() => onUnlink(tx)}
                   >
-                    <Undo2 className="h-3.5 w-3.5" /> Hủy gán
+                    <Undo2 className="h-3.5 w-3.5" /> Bỏ ghép
                   </Button>
                 ) : tx.status === 'unmatched' || tx.status === 'mismatch' ? (
                   <Button
@@ -237,7 +239,7 @@ const TxTable: React.FC<{
                     className="h-7 text-xs"
                     onClick={() => onLink(tx)}
                   >
-                    <Link2 className="h-3.5 w-3.5" /> Gán / giải trình
+                    <Link2 className="h-3.5 w-3.5" /> Ghép đơn / giải thích
                   </Button>
                 ) : null}
               </TableCell>
@@ -273,8 +275,8 @@ const OrderItemsTable: React.FC<{ items: ReconOrderItem[] }> = ({ items }) => (
             <TableHead>Mã đơn</TableHead>
             <TableHead>Khách hàng</TableHead>
             <TableHead>Nhân viên</TableHead>
-            <TableHead className="text-right">Ghi nhận CK</TableHead>
-            <TableHead className="text-right">Ngân hàng</TableHead>
+            <TableHead className="text-right">Ghi nhận chuyển khoản</TableHead>
+            <TableHead className="text-right">Thấy trên sao kê</TableHead>
             <TableHead className="text-right">Chênh lệch</TableHead>
             <TableHead>NV đã bấm “nhận tiền”</TableHead>
             <TableHead>Trạng thái</TableHead>
@@ -348,7 +350,7 @@ const PayoutItemsTable: React.FC<{ items: ReconPayoutItem[] }> = ({
             <TableHead>Khách ký gửi</TableHead>
             <TableHead>Tài khoản nhận</TableHead>
             <TableHead className="text-right">Cần chuyển</TableHead>
-            <TableHead className="text-right">Ngân hàng đã chi</TableHead>
+            <TableHead className="text-right">Thấy trên sao kê</TableHead>
             <TableHead className="text-right">Chênh lệch</TableHead>
             <TableHead>NV xác nhận</TableHead>
             <TableHead>Trạng thái</TableHead>
@@ -541,10 +543,10 @@ const ReconciliationSection: React.FC<Props> = ({ report, onChanged }) => {
     if (!unlinkTx) return;
     const res = await GapService.unlinkBankTransaction(unlinkTx.id, reason);
     if (!res?.result?.ok) {
-      toast.error(res?.error || 'Không huỷ gán được');
+      toast.error(res?.error || 'Không bỏ ghép được');
       throw new Error('unlink failed');
     }
-    toast.success('Đã huỷ gán');
+    toast.success('Đã bỏ ghép');
     setUnlinkTx(null);
     await onChanged();
   };
@@ -556,14 +558,14 @@ const ReconciliationSection: React.FC<Props> = ({ report, onChanged }) => {
       ) : (
         <RefreshCw className="h-4 w-4" />
       )}
-      Đồng bộ từ SePay
+      Lấy giao dịch mới từ ngân hàng
     </Button>
   );
 
   return (
     <ReportSection
       id="doi-chieu"
-      title="4. Đối chiếu với sao kê ngân hàng (SePay)"
+      title="2. Đối chiếu với sao kê ngân hàng"
       description="Tiền khách chuyển vào ↔ đơn hàng, tiền chuyển ra ↔ ký gửi đã trả. Dữ liệu ngân hàng do SePay lấy trực tiếp từ ngân hàng, nhân viên không sửa được."
       actions={
         <>
@@ -593,30 +595,39 @@ const ReconciliationSection: React.FC<Props> = ({ report, onChanged }) => {
           <p className="font-medium">
             Chưa có dữ liệu ngân hàng cho tháng này, nên chưa đối chiếu được.
           </p>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
-            <li>
-              Webhook SePay:{' '}
-              <strong>
-                {reconciliation.configured.webhook
-                  ? 'server đã có khoá xác thực'
-                  : 'server chưa cấu hình khoá xác thực'}
-              </strong>
-              . Khai báo URL{' '}
-              <code className="rounded bg-gray-100 px-1">{webhookUrl}</code> tại
-              my.sepay.vn → Webhooks (chọn “Cả hai” để nhận tiền vào và tiền
-              ra).
-            </li>
-            <li>
-              Lấy lại giao dịch đã qua (webhook chỉ gửi giao dịch phát sinh sau
-              khi bật):{' '}
-              <strong>
-                {reconciliation.configured.api
-                  ? 'bấm “Đồng bộ từ SePay”'
-                  : 'cần cấu hình SEPAY_API_TOKEN trên server'}
-              </strong>
-              .
-            </li>
-          </ul>
+          <p className="mt-1 text-muted-foreground">
+            Khi có sao kê, mỗi đơn chuyển khoản và mỗi lần trả tiền khách sẽ
+            được tự động so với giao dịch thật trên tài khoản ngân hàng.
+          </p>
+          <details className="mt-3 print:hidden">
+            <summary className="cursor-pointer text-xs text-muted-foreground">
+              Hướng dẫn kỹ thuật (dành cho IT)
+            </summary>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
+              <li>
+                Webhook SePay:{' '}
+                <strong>
+                  {reconciliation.configured.webhook
+                    ? 'server đã có khoá xác thực'
+                    : 'server chưa cấu hình khoá xác thực'}
+                </strong>
+                . Khai báo URL{' '}
+                <code className="rounded bg-gray-100 px-1">{webhookUrl}</code>{' '}
+                tại my.sepay.vn → Webhooks (chọn “Cả hai” để nhận tiền vào và
+                tiền ra).
+              </li>
+              <li>
+                Lấy lại giao dịch đã qua (webhook chỉ gửi giao dịch phát sinh
+                sau khi bật):{' '}
+                <strong>
+                  {reconciliation.configured.api
+                    ? 'bấm “Lấy giao dịch mới từ ngân hàng”'
+                    : 'cần cấu hình SEPAY_API_TOKEN trên server'}
+                </strong>
+                .
+              </li>
+            </ul>
+          </details>
         </div>
       )}
 
@@ -696,10 +707,10 @@ const ReconciliationSection: React.FC<Props> = ({ report, onChanged }) => {
       {unlinkTx && (
         <ReasonDialog
           key={unlinkTx.id}
-          title="Huỷ gán / giải trình giao dịch"
+          title="Bỏ ghép giao dịch"
           description="Giao dịch sẽ quay lại trạng thái chưa khớp. Lý do huỷ được lưu vết."
-          placeholder="Lý do huỷ gán..."
-          confirmLabel="Huỷ gán"
+          placeholder="Lý do bỏ ghép..."
+          confirmLabel="Bỏ ghép"
           onConfirm={handleUnlink}
           onClose={() => setUnlinkTx(null)}
         />

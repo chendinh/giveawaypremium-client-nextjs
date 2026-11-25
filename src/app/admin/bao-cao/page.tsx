@@ -73,11 +73,15 @@ const PRINT_CSS = `
 `;
 
 const DETAIL_SECTION_LINKS = [
-  { key: 'tong-quan', href: '#tong-quan', title: 'Tổng quan' },
-  { key: 'chi-tiet-don', href: '#chi-tiet-don', title: 'Chi tiết đơn' },
-  { key: 'tra-khach', href: '#tra-khach', title: 'Trả khách' },
-  { key: 'doi-chieu', href: '#doi-chieu', title: 'Đối chiếu ngân hàng' },
-  { key: 'chung-tu', href: '#chung-tu', title: 'Chứng từ' },
+  { key: 'tong-quan', href: '#tong-quan', title: '1. Tổng quan' },
+  {
+    key: 'doi-chieu',
+    href: '#doi-chieu',
+    title: '2. Đối chiếu sao kê ngân hàng',
+  },
+  { key: 'chi-tiet-don', href: '#chi-tiet-don', title: '3. Chi tiết đơn' },
+  { key: 'tra-khach', href: '#tra-khach', title: '4. Trả tiền khách ký gửi' },
+  { key: 'chung-tu', href: '#chung-tu', title: '5. Chứng từ' },
 ];
 
 const MONTH_OPTIONS_COUNT = 24;
@@ -194,6 +198,20 @@ const MonthlyReportPage: React.FC = () => {
     document.title = `Bao-cao-kiem-ke-${month}`;
     window.addEventListener('afterprint', restore);
     window.print();
+  };
+
+  /** Mở tab chi tiết rồi cuộn tới mục (đợi tab render xong). */
+  const openDetail = (sectionId?: string) => {
+    setActiveTab('detail');
+    if (!sectionId) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    window.setTimeout(() => {
+      document
+        .getElementById(sectionId)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 150);
   };
 
   const handleExpensesSaved = (updated: MonthlyExpenses) => {
@@ -359,7 +377,8 @@ const MonthlyReportPage: React.FC = () => {
                           ? () => setExpensesDialogOpen(true)
                           : undefined
                       }
-                      onViewDetail={() => setActiveTab('detail')}
+                      onViewDetail={openDetail}
+                      footer={<CashflowSection />}
                     />
                   ),
                 },
@@ -385,6 +404,10 @@ const MonthlyReportPage: React.FC = () => {
                         </nav>
                       </div>
                       <SummarySection report={report} />
+                      <ReconciliationSection
+                        report={report}
+                        onChanged={() => loadReport(month)}
+                      />
                       <OrdersSection
                         orders={report.orders}
                         bank={buildBankLookup(
@@ -402,10 +425,6 @@ const MonthlyReportPage: React.FC = () => {
                           item => (item as ReconPayoutItem).consignmentId
                         )}
                       />
-                      <ReconciliationSection
-                        report={report}
-                        onChanged={() => loadReport(month)}
-                      />
                       <EvidenceSection
                         month={month}
                         attachments={attachments}
@@ -418,8 +437,6 @@ const MonthlyReportPage: React.FC = () => {
               ]}
             />
           )}
-
-          <CashflowSection />
         </div>
 
         {expensesDialogOpen && report && (

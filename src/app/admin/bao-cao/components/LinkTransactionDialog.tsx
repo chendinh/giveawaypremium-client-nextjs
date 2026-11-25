@@ -108,11 +108,11 @@ const LinkTransactionDialog: React.FC<Props> = ({
       <DialogContent className="max-w-2xl">
         <DialogHeader>
           <DialogTitle>
-            {isIn ? 'Gán tiền vào cho đơn hàng' : 'Gán tiền ra cho ký gửi'}
+            {isIn ? 'Ghép tiền vào với đơn hàng' : 'Ghép tiền ra với ký gửi'}
           </DialogTitle>
           <DialogDescription>
-            Thao tác này được lưu vết (ai gán, lúc nào) và hiển thị trên báo cáo
-            gửi giám đốc.
+            Thao tác này được lưu vết (ai ghép, lúc nào) và hiển thị trên báo
+            cáo gửi giám đốc.
           </DialogDescription>
         </DialogHeader>
 
@@ -133,8 +133,8 @@ const LinkTransactionDialog: React.FC<Props> = ({
 
         <div className="space-y-2">
           <Label className="text-xs">
-            {isIn ? 'Gán vào đơn hàng' : 'Gán vào ký gửi'} (chọn một hoặc nhiều
-            mục)
+            {isIn ? 'Ghép với đơn hàng' : 'Ghép với ký gửi'} (chọn một hoặc
+            nhiều mục)
           </Label>
           <Input
             value={search}
@@ -194,7 +194,7 @@ const LinkTransactionDialog: React.FC<Props> = ({
             {chosen.length === 0 && (
               <span className="text-red-600">
                 {' '}
-                (bắt buộc nếu không gán mục nào)
+                (bắt buộc nếu không ghép mục nào)
               </span>
             )}
           </Label>
