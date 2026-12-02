@@ -137,6 +137,7 @@ const DashBoard: React.FC = () => {
   const [isLoadingLogin, setIsLoadingLogin] = useState<boolean>(false);
   const [numberPage, setNumberPage] = useState<number>(DEFAULT_PAGE);
   const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(false);
+  const [siderReady, setSiderReady] = useState<boolean>(false);
   const [showLoginDialog, setShowLoginDialog] = useState<boolean>(false);
   const [loginForm, setLoginForm] = useState({ username: '', password: '' });
   const [loginError, setLoginError] = useState<string>('');
@@ -163,11 +164,15 @@ const DashBoard: React.FC = () => {
     } catch {
       /* localStorage không khả dụng */
     }
+    // Bật hiệu ứng co giãn sau khi trạng thái đã áp dụng xong
+    const id = requestAnimationFrame(() => setSiderReady(true));
+    return () => cancelAnimationFrame(id);
   }, []);
 
   const toggleSidebar = () => {
     setSidebarCollapsed(prev => {
       const next = !prev;
+      document.documentElement.dataset.siderCollapsed = next ? '1' : '0';
       try {
         localStorage.setItem(SIDEBAR_STORAGE_KEY, next ? '1' : '0');
       } catch {
@@ -421,6 +426,12 @@ const DashBoard: React.FC = () => {
 
   return (
     <div className="dashboard-container">
+      {/* Đặt trạng thái sidebar trước lần vẽ đầu tiên để F5 không bị nháy rộng → hẹp */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: `try{document.documentElement.dataset.siderCollapsed=localStorage.getItem('${SIDEBAR_STORAGE_KEY}')==='1'?'1':'0'}catch(e){}`,
+        }}
+      />
       {/* ── Login Dialog ── */}
       <Dialog open={showLoginDialog} onOpenChange={() => {}}>
         <DialogContent
@@ -502,6 +513,7 @@ const DashBoard: React.FC = () => {
         <div
           className={cn(
             'sider-container',
+            siderReady && 'sider-ready',
             sidebarCollapsed && 'sider-collapsed'
           )}
         >

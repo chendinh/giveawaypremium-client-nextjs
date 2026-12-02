@@ -21,10 +21,14 @@
       background-color: #1f2937;
       flex-shrink: 0;
       overflow: visible; // cho phép toggle-tab nhô ra ngoài
-      transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+      // Chỉ bật hiệu ứng sau khi trang đã hiện, để lần tải đầu không "chạy" từ rộng sang hẹp
+      &.sider-ready {
+        transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+      }
 
-      // ── Collapsed ──
-      &.sider-collapsed {
+      // ── Collapsed ── (html[data-sider-collapsed] được script đặt từ trước lần vẽ đầu tiên)
+      &.sider-collapsed,
+      html[data-sider-collapsed='1'] & {
         width: 56px;
 
         .sidebar-label,
