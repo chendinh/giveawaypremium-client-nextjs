@@ -7,6 +7,7 @@ import {
   parseISO,
   parse as parseDateFns,
   isValid,
+  endOfMonth,
 } from 'date-fns';
 import GapService from '@/app/actions/GapServices';
 import { Button } from '@/components/ui/button';
@@ -282,7 +283,9 @@ const SearchForm: React.FC<SearchFormProps> = ({ backConsignment }) => {
             <span className="note-value">
               {(() => {
                 const d = safeParseDateStr(item.group?.timeGetMoney);
-                return d ? `20-${format(d, 'dd/MM/yyyy')}` : 'Chưa xác định';
+                return d
+                  ? `20 - ${format(endOfMonth(d), 'dd/MM/yyyy')}`
+                  : 'Chưa xác định';
               })()}
             </span>
           </div>
