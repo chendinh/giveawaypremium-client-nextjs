@@ -2,6 +2,7 @@
 
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Card, CardContent } from '@/components/ui/card';
 import { Calendar } from '@/components/ui/calendar';
 import {
@@ -30,6 +31,8 @@ import {
   endOfMonth,
   startOfDay,
   endOfDay,
+  endOfYear,
+  subDays,
 } from 'date-fns';
 import {
   Chart as ChartJS,
@@ -93,31 +96,35 @@ const initialSummary: SummaryData = {
 };
 
 // ─── Quick range shortcuts ─────────────────────────────
-const now = new Date();
-const QUICK_RANGES = [
-  {
-    label: 'Tháng này',
-    from: startOfMonth(now),
-    to: endOfMonth(now),
-  },
-  {
-    label: 'Tháng trước',
-    from: startOfMonth(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
-    to: endOfMonth(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
-  },
-  {
-    label: 'Quý này',
-    from: new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1),
-    to: endOfMonth(
-      new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3 + 2, 1)
-    ),
-  },
-  {
-    label: 'Năm nay',
-    from: new Date(now.getFullYear(), 0, 1),
-    to: new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999),
-  },
-] as const;
+const getQuickRanges = (): { label: string; from: Date; to: Date }[] => {
+  const now = new Date();
+  const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+  const quarterStart = Math.floor(now.getMonth() / 3) * 3;
+  return [
+    { label: 'Hôm nay', from: startOfDay(now), to: endOfDay(now) },
+    {
+      label: '7 ngày qua',
+      from: startOfDay(subDays(now, 6)),
+      to: endOfDay(now),
+    },
+    { label: 'Tháng này', from: startOfMonth(now), to: endOfMonth(now) },
+    {
+      label: 'Tháng trước',
+      from: startOfMonth(lastMonth),
+      to: endOfMonth(lastMonth),
+    },
+    {
+      label: 'Quý này',
+      from: new Date(now.getFullYear(), quarterStart, 1),
+      to: endOfMonth(new Date(now.getFullYear(), quarterStart + 2, 1)),
+    },
+    {
+      label: 'Năm nay',
+      from: new Date(now.getFullYear(), 0, 1),
+      to: endOfYear(now),
+    },
+  ];
+};
 
 // ─── Stat Card Component ──────────────────────────────
 interface StatCardProps {
@@ -167,13 +174,11 @@ const SummaryScreen: React.FC = () => {
   const [fromOpen, setFromOpen] = useState(false);
   const [toOpen, setToOpen] = useState(false);
 
-  const abortRef = useRef<AbortController | null>(null);
+  // Mỗi lần gọi có một số thứ tự; kết quả của lần gọi cũ (về trễ) bị bỏ qua
+  const requestIdRef = useRef(0);
 
   const fetchSummaryData = useCallback(async (from: Date, to: Date) => {
-    // Huỷ request cũ nếu có
-    abortRef.current?.abort();
-    abortRef.current = new AbortController();
-
+    const requestId = ++requestIdRef.current;
     setIsLoading(true);
     try {
       // Đảm bảo toDate là cuối ngày 23:59:59.999
@@ -181,6 +186,7 @@ const SummaryScreen: React.FC = () => {
       const toISO = endOfDay(to).toISOString();
 
       const res = await GapService.getOrderSummary(fromISO, toISO);
+      if (requestId !== requestIdRef.current) return; // đã có lần gọi mới hơn
 
       if (res?.result) {
         setSummary(res.result);
@@ -191,18 +197,23 @@ const SummaryScreen: React.FC = () => {
         toast.error('Không thể tải dữ liệu thống kê');
       }
     } catch (err) {
+      if (requestId !== requestIdRef.current) return;
       console.error('Error fetching summary data:', err);
       toast.error('Lỗi khi tải dữ liệu thống kê');
     } finally {
-      setIsLoading(false);
+      if (requestId === requestIdRef.current) setIsLoading(false);
     }
   }, []);
 
-  const handleApply = () => {
-    setFromDate(pendingFrom);
-    setToDate(pendingTo);
-    fetchSummaryData(pendingFrom, pendingTo);
+  const applyRange = (from: Date, to: Date) => {
+    setPendingFrom(from);
+    setPendingTo(to);
+    setFromDate(from);
+    setToDate(to);
+    fetchSummaryData(from, to);
   };
+
+  const handleApply = () => applyRange(pendingFrom, pendingTo);
 
   // Tự động fetch tháng này khi vào màn hình lần đầu
   useEffect(() => {
@@ -210,13 +221,8 @@ const SummaryScreen: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleQuickRange = (from: Date, to: Date) => {
-    setPendingFrom(from);
-    setPendingTo(to);
-    setFromDate(from);
-    setToDate(to);
-    fetchSummaryData(from, to);
-  };
+  const handleQuickRange = (from: Date, to: Date) => applyRange(from, to);
+  const quickRanges = getQuickRanges();
 
   // ─── Chart Data ─────────────────────────────────────
   const revenueBarData = {
@@ -344,7 +350,7 @@ const SummaryScreen: React.FC = () => {
       <div className="space-y-3">
         {/* Quick ranges */}
         <div className="flex flex-wrap gap-2">
-          {QUICK_RANGES.map(r => (
+          {quickRanges.map(r => (
             <Button
               key={r.label}
               variant="outline"
@@ -383,13 +389,12 @@ const SummaryScreen: React.FC = () => {
                 selected={pendingFrom}
                 onSelect={d => {
                   if (d) {
-                    setPendingFrom(d);
-                    // Nếu from > to thì tự điều chỉnh to = from
-                    if (d > pendingTo) setPendingTo(d);
+                    // Nếu from > to thì tự điều chỉnh to = from; chọn xong tự cập nhật
+                    applyRange(d, d > pendingTo ? d : pendingTo);
                   }
                   setFromOpen(false);
                 }}
-                disabled={d => d > new Date()}
+                disabled={d => d > endOfYear(new Date())}
               />
             </PopoverContent>
           </Popover>
@@ -412,10 +417,10 @@ const SummaryScreen: React.FC = () => {
                 mode="single"
                 selected={pendingTo}
                 onSelect={d => {
-                  if (d) setPendingTo(d);
+                  if (d) applyRange(pendingFrom, d);
                   setToOpen(false);
                 }}
-                disabled={d => d < pendingFrom || d > new Date()}
+                disabled={d => d < pendingFrom || d > endOfYear(new Date())}
               />
             </PopoverContent>
           </Popover>
@@ -447,16 +452,31 @@ const SummaryScreen: React.FC = () => {
         </div>
       )}
 
-      {/* Loading overlay */}
-      {isLoading && (
-        <div className="flex items-center justify-center p-12">
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+      {/* Lần tải đầu: khung xương thay vì màn hình trống */}
+      {isLoading && !hasFetched && (
+        <div className="space-y-4" aria-busy="true">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <Skeleton className="h-28 rounded-xl" />
+            <Skeleton className="h-28 rounded-xl" />
+          </div>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+            {[0, 1, 2, 3].map(i => (
+              <Skeleton key={i} className="h-20 rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-[350px] rounded-xl" />
         </div>
       )}
 
       {/* Stats & Charts — chỉ hiển thị sau khi có data */}
-      {hasFetched && !isLoading && (
-        <>
+      {hasFetched && (
+        <div
+          className={cn(
+            'space-y-6 transition-opacity duration-200',
+            isLoading && 'opacity-50 pointer-events-none'
+          )}
+          aria-busy={isLoading}
+        >
           {/* Hero row — 2 chỉ số quan trọng nhất */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Card className="border-green-200 bg-green-50/50">
@@ -576,7 +596,7 @@ const SummaryScreen: React.FC = () => {
               </CardContent>
             </Card>
           </div>
-        </>
+        </div>
       )}
     </div>
   );
